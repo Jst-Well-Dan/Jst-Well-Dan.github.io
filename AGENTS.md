@@ -22,14 +22,14 @@ hugo new posts/<slug>/index.md
 ## 仓库结构
 
 ```
-content/posts/<slug>/     每篇文章是独立的 Page Bundle
-  index.md                文章正文 + YAML front matter
-  image-*.png             文章引用的图片，与 index.md 同目录（相对路径引用）
-
-static/css/dan-brand.css  品牌色覆盖（仅链接和代码块左边框）
-themes/PaperMod/          git submodule，不要手动修改主题文件
-.github/workflows/        hugo.yml — push to main 自动构建并部署到 Pages
+content/posts/YYYY-MM-DD-<slug>/   每篇文章是独立的 Page Bundle
+  index.md                        文章正文 + YAML front matter
+  cover-*.png                     封面图，与 index.md 同目录（由 front matter 的 cover.image 引用）
+  image-*.png                     正文图片，与 index.md 同目录（相对路径引用）
 ```
+
+> 目录名必须带 `YYYY-MM-DD-` 日期前缀，日期取 front matter 的 `date`，方便按时间排序。
+> 本地草稿放 `Draft/`，该目录已 gitignore，不要提交。
 
 ## 文章规范
 
@@ -41,12 +41,14 @@ date: 2026-01-01
 description: "一句话摘要"
 categories: ["工具与技术"]   # 三选一：AI与学习 / 金融与投资 / 工具与技术
 tags: ["标签1", "标签2"]
+cover:
+  image: "cover-xxx.png"     # 必须对象格式；文件名与同目录封面图一致
 ---
 ```
 
 **图片引用：** 使用相对路径 `![](image-name.png)`，图片文件放在同一 Page Bundle 目录下。不要使用 Obsidian 的 `![[image.png]]` 语法。
 
-**封面图：** 每篇文章第一行放封面图 `![](cover-image.png)`，封面图由用户提供（暖琥珀品牌色系）。
+**封面图：** 每篇文章的封面统一通过 front matter 的 `cover.image` 指定，封面图由用户提供（暖琥珀品牌色系），文件放同目录。不要在正文里再重复写一遍 `![](cover-xxx.png)`。
 
 ## 品牌样式
 
@@ -56,8 +58,12 @@ tags: ["标签1", "标签2"]
 - 暗色模式链接色：`#f97316`（明橙）
 - 扩展主题样式只在 `static/css/dan-brand.css` 中修改，不动主题源码。
 
+## 忽略文件
+
+`Draft/`、`public/`、`resources/_gen/`、`.env`、`__pycache__/` 已被 `.gitignore` 忽略，不要提交。
+
 ## 部署
 
-push 到 `main` 分支后，GitHub Actions 自动构建并部署。工作流使用 Hugo Extended v0.145.0，checkout 时递归拉取 submodule。
+push 到 `main` 分支后，GitHub Actions 自动构建并部署。工作流使用 Hugo Extended v0.146.0，checkout 时递归拉取 submodule。
 
 Pages 设置：仓库 Settings → Pages → Source 选 **GitHub Actions**。

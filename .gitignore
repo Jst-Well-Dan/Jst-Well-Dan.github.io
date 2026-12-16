@@ -6,5 +6,4 @@ resources/_gen/
 __pycache__/
 *.pyc
 docs/
-blog-publish/
 Draft/
