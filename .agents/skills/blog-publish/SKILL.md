@@ -1,104 +1,118 @@
 ---
 name: blog-publish
-description: 一键发布 Markdown 文章到 Hugo 博客。自动补全 front matter（title/date/description/tags/categories/cover）、整理文件到 Page Bundle、修正图片语法、git commit & push 触发部署。触发词：发布博客、发布文章、blog-publish、/blog-publish、上传文章到博客、把这篇文章发布到博客。
+description: 从 Obsidian 创作原稿选择性发布 Markdown 文章到 Hugo 博客。自动转换 front matter（title/date/description/categories/tags/cover）、过滤私密块与内部双链、复制公开图片到 Page Bundle、git commit & push 触发部署。触发词：发布博客、发布文章、blog-publish、/blog-publish、上传文章到博客、把这篇文章发布到博客。
 ---
 
-# Blog Publish 工作流
+# Blog Publish 工作流（Obsidian → Hugo）
 
-## 博客项目信息
+## 路径与原则
 
-- **项目根目录**：`E:\Python_Doc\My_Github\Dan's blog`
-- **文章目录**：`content/posts/YYYY-MM-DD-<slug>/`（日期前缀按 front matter 的 `date`）
-- **源稿目录**：`Draft/`（已 gitignore，不要提交）
-- **部署地址**：`https://Jst-Well-Dan.github.io/`
+- **博客项目根目录**：`E:\Python_Doc\My_Github\Dan's blog`
+- **博客文章输出目录**：`content/posts/YYYY-MM-DD-<slug>/`
+- **Obsidian vault**：`E:\OneDrive\Dan's NoteBook with Obsidian\Dan's Knowledge Base`
+- **Obsidian 创作原稿目录**：`<vault>/70_创作/YYYY/YYYY-MM-DD 标题/`
+- **唯一事实来源**：Obsidian `70_创作/` 中的创作原稿；博客 `content/posts/` 只是选择性发布产物。
 - **categories 三选一**：`AI与学习` / `金融与投资` / `工具与技术`
+- **不纳入本流程**：`Writing/2_宏观内参`、`Writing/1_蹊涯写作`、金融 vault；`Draft/` 不再是默认源稿目录。
+- **默认不修改原稿**：发布只做读取和格式转换，不修改 Obsidian 中的正文、front matter 或图片；也不直接手改已发布博客正文后再回写源稿。
 
 ## 执行步骤
 
-### Step 1：获取源文件路径
+### Step 1：定位 Obsidian 源稿
 
-- 若用户在调用时提供了文件路径参数，直接使用
-- 否则用 AskUserQuestion 请用户提供源 Markdown 文件的**绝对路径**
+- 若用户提供了文章路径或标题，在 `<vault>/70_创作/` 下定位对应的 Markdown 文件。
+- 若用户给的是文件夹，取其中唯一的文章 Markdown 文件（排除 `创作索引.md`）。
+- 找到多个候选时，用 AskUserQuestion 让用户选择；找不到时停止并询问。
+- 如果用户给的源文件不在 `70_创作/`，先确认是否要迁入 `70_创作/`，不要直接发布仓库里的旧草稿。
 
-### Step 2：读取文件 & 扫描图片
+读取源 Markdown 全文，并记录：原稿绝对路径、文章所在目录、目录内图片文件、H1 标题、front matter。
 
-```
-Read 工具读取源 Markdown 文件全文
-Glob 工具扫描同目录下的图片：*.{png,jpg,jpeg,webp,gif}
-```
+### Step 2：读取并校验创作原稿
 
-记录：文件内容、图片文件列表（含完整路径）、哪一张是封面图、哪些是正文插图。
-
-### Step 3：分析 & 补全 front matter
-
-检查文件是否已有 `---` front matter 块。
-
-**需要确保以下字段完整：**
+**原稿 front matter 预期字段：**
 
 | 字段 | 规则 |
 |------|------|
-| `title` | 从 front matter 或第一个 H1 标题提取 |
-| `date` | 若无则用今天日期（YYYY-MM-DD 格式） |
-| `description` | LLM 生成一句话摘要，≤50字，中文 |
-| `categories` | 根据内容判断，三选一（见上方） |
-| `tags` | 3-5 个关键词，中文或英文 |
-| `cover` | **必须写成对象格式**，且封面图文件位于本 Page Bundle 内（见下方说明） |
-| `draft` | 不加此字段（发布文章不需要） |
+| `type` | 应为 `writing`；缺失或不是 `writing` 时提示确认 |
+| `created` | 必填，`YYYY-MM-DD`，不加引号 |
+| `description` | 必填，一句话摘要（建议 ≤60 字）；缺失时生成后请用户确认 |
+| `cover` | 可选字符串，如 `cover-xxx.png`；发布时必须有封面图 |
 
-**`cover` 字段格式规范（重要，历史最易出错）：**
+**标题与校验：**
 
-```yaml
-# ✅ 正确（对象格式）
-cover:
-  image: "cover-xxx.png"
+- 文章标题取正文第一个 H1 `# ...`，删除 H1 后剩余内容作为正文；不要把 H1 再重复写进博客正文。
+- 找不到 H1 时停止并询问标题。
+- 不读取/沿用原稿中可能遗留的 `title`、`categories`、`tags`、`slug` 等博客发布字段；发布字段在 Step 4 生成并确认。
+- 检查正文中的 `<!-- blog:private:start -->` 与 `<!-- blog:private:end -->` 是否成对、闭合、无嵌套。
 
-# ❌ 错误（字符串格式）
-cover: cover-xxx.png
-```
+### Step 3：生成公开正文与图片清单
 
-- 封面只通过 front matter 的 `cover.image` 设置；值只写同目录文件名，不带路径。
-- **不要在正文中重复写封面引用**（例如正文第一行再放一次 `![](cover-xxx.png)`）；如果源稿有，把信息移到 `cover.image` 后删掉正文那一行。
-- 正文里的解释性插图仍留在正文，不要误当封面。
-- 若文章没有任何封面图，先向用户确认封面，不要随意拿正文图充当封面。
-- **已有字段保留原值**，但 cover 缺失、写成字符串或正文重复封面时必须修正。
+按以下顺序处理正文（只修改导出副本，不改源稿）：
 
-向用户展示完整 front matter 预览，请用户确认（或修改后继续）。
+1. **删除私密块**：移除所有 `<!-- blog:private:start -->` 与 `<!-- blog:private:end -->` 之间的内容，只保留公开正文。
+2. **自动删除内部双链**：删除公开正文中所有 Obsidian 内部双链 `[[...]]`、`[[...|...]]` 的标记及文字。图片嵌入 `![[xxx.png]]` 属于图片引用，不按内部双链删除，下一步转为图片语法。
+3. **转换图片**：
+   - `![[file.png]]` / `![[file.png|300]]` → `![](file.png)`
+   - 保留普通 Markdown 图片的 `![alt](file.png)` 形式。
+   - 图片引用只使用相对文件名，不带路径前缀。
+   - 若使用绝对路径（如 `C:\...\image.png`），只提取文件名，并在文章目录和 `<vault>/attachments/` 中查找同名文件；找不到则停止并报告缺失文件。
+4. **解析图片文件**：按文章目录优先、`<vault>/attachments/` 次之的顺序查找所有正文图片和封面文件；找不到时列出差异并请用户确认，不要猜测。
+5. **只收集公开正文实际引用的图片 + 封面**；私密块中的图片不复制到博客 Page Bundle。
 
-### Step 4：确定目录名
+正文中如果仍有无法处理的 Obsidian 语法（例如非图片嵌入 `![[笔记]]`、未闭合私密块），停止并报告具体位置。
 
-- 目录名格式为 `YYYY-MM-DD-<slug>`
-- 日期前缀使用 front matter 中的 `date`（补全后）
-- `<slug>` 优先使用源文件名（不含扩展名），空格替换为 `-`，转为小写，去除特殊字符
-- 展示给用户确认
+### Step 4：补全发布元数据并确认
 
-### Step 5：创建 Page Bundle
+先生成发布字段预览，**用户确认后再写文件**：
+
+- `title`：来自 H1。
+- `date`：默认取 `created`；用户显式指定发布日期时使用用户值。
+- `slug`：从 H1 提炼简短 slug（保留中文/英文/数字，去除问号等标点，空格转 `-`），默认目录名为 `YYYY-MM-DD-<slug>`（日期取 `date`）。展示给用户可修改。
+- `description`：沿用 Obsidian 原稿；缺失时生成一句话摘要。
+- `categories`：根据内容判断，三选一（`AI与学习` / `金融与投资` / `工具与技术`），请用户确认。
+- `tags`：3–5 个关键词，中文或英文，请用户确认。
+- `cover`：Obsidian 字符串 `cover: xxx.png` 转为博客对象格式：
+  ```yaml
+  cover:
+    image: "xxx.png"
+  ```
+  封面文件缺失时暂停，提示先用 `dans-cover` 补封面或由用户明确确认；不要静默省略。
+
+**目标目录冲突处理**：若 `content/posts/YYYY-MM-DD-<slug>/` 已存在，询问用户是更新现有文章（复用目录和 URL）还是换新 slug；更新时不要无提示覆盖无关文件。
+
+### Step 5：写入 Page Bundle
 
 目标目录：`E:\Python_Doc\My_Github\Dan's blog\content\posts\YYYY-MM-DD-<slug>\`
 
 ```bash
-# 创建目录（若不存在）
 mkdir -p "E:/Python_Doc/My_Github/Dan's blog/content/posts/YYYY-MM-DD-<slug>"
-
-# 复制图片文件（封面和正文图都要）
-cp "/source/path/image.png" "E:/Python_Doc/My_Github/Dan's blog/content/posts/YYYY-MM-DD-<slug>/image.png"
 ```
 
-用 Write 工具写入 `index.md`，内容为：
-- 完整 front matter（Step 3 确认后的版本）
-- 文章正文（已修正图片语法，见 Step 6）
+- 复制封面文件和公开正文引用的图片到目标目录，保持文件名一致。
+- 用 Write/Edit 工具写入 `index.md`：完整博客 front matter + 已移除 H1 的公开正文。
+- 博客正文使用相对图片引用 `![alt](filename.png)`，不要包含 `![[...]]`、`[[...]]` 或 `<!-- blog:private... -->`。
+- 不修改 Obsidian 源稿，不把 `内容` 写回 vault。
 
-### Step 6：修正图片语法
+### Step 6：验证
 
-写入 index.md 前，对正文进行以下替换：
+在博客根目录执行并检查：
 
-- Obsidian 语法 `![[image.png]]` → `![](image.png)`
-- 绝对路径引用 `![](C:/xxx/image.png)` → `![](image.png)`（仅保留文件名）
-- 确保所有图片引用均为**相对路径**（即只有文件名，无路径前缀）
-- 删除正文中重复的封面图引用（封面由 front matter `cover.image` 负责）
+```bash
+cd "E:/Python_Doc/My_Github/Dan's blog"
+hugo --gc --minify
+```
+
+验证清单：
+- [ ] `content/posts/YYYY-MM-DD-<slug>/index.md` 存在，front matter 完整
+- [ ] `title` 来自 H1，`date` 与目录日期一致，`description` 完整
+- [ ] `categories` 为三选一，`tags` 为 3–5 个
+- [ ] `cover` 为对象格式，且 `cover.image` 指向的封面文件存在于同目录
+- [ ] 所有正文图片引用为相对路径，且引用的文件已复制到同目录
+- [ ] 输出正文中无私密块残留、无 `[[...]]` 内部双链、无 `![[...]]`
+- [ ] 构建通过
+- [ ] `git status` 只包含本次文章变更（`public/` 等忽略文件不入库）
 
 ### Step 7：Git 发布
-
-在博客根目录执行：
 
 ```bash
 cd "E:/Python_Doc/My_Github/Dan's blog"
@@ -107,34 +121,15 @@ git commit -m "feat: publish <title>"
 git push origin main
 ```
 
-完成后告知用户：
-- commit hash
-- GitHub Actions 将在约 1 分钟内自动构建部署
-- 预览地址：`https://Jst-Well-Dan.github.io/posts/YYYY-MM-DD-<slug>/`
-
-## 验证清单
-
-执行完成后自动验证：
-- [ ] `content/posts/YYYY-MM-DD-<slug>/index.md` 存在且 front matter 完整
-- [ ] 目录日期前缀与 front matter 的 `date` 一致
-- [ ] `cover` 字段为对象格式（`cover:\n  image: xxx`），而非字符串
-- [ ] `cover.image` 指向的文件确实存在于同目录
-- [ ] 正文里没有重复的封面图引用
-- [ ] 所有正文图片引用均为相对路径且文件已复制到同目录
-- [ ] `hugo --gc --minify` 构建通过
-- [ ] `git status` 确认没有误加 `Draft/`、`public/`、`.env` 等忽略文件
-- [ ] `git log --oneline -1` 确认 commit 成功
+更新已有文章时使用 `feat: update <title>`。完成后告知用户：commit hash、GitHub Actions 约 1 分钟内自动部署、预览地址 `https://Jst-Well-Dan.github.io/posts/YYYY-MM-DD-<slug>/`。
 
 ## 常见问题
 
-**Q：slug 含中文怎么处理？**
-保留中文（Hugo 支持中文 slug），或询问用户是否需要拼音化。
+**Q：Obsidian 正文里有内部双链怎么办？**
+公开正文中的 `[[...]]` 由本 skill 自动删除；如果这句不能失去内容，请把整段移入 `<!-- blog:private:start -->` 私密块，或发布前改成普通正文。
 
-**Q：文章已存在同名 slug？**
-发现冲突时提示用户选择：覆盖 / 新建不同 slug / 取消。
+**Q：原稿含多个稿本或 slug 冲突？**
+只发布用户明确指定的 Markdown 文件；多个候选或目标目录冲突时先询问，不自行猜。
 
-**Q：图片路径不确定？**
-如果正文中的图片引用路径与实际扫描到的文件名不匹配，列出差异请用户确认。
-
-**Q：已有文章需要改造封面？**
-将正文顶部重复的封面图移入 front matter `cover.image`，删除正文那一行，并确认文件在同目录。
+**Q：Obsidian 图片在 `attachments/` 里？**
+可以引用，但发布时只把公开正文实际用到的图片复制到博客 Page Bundle；图片文件名若冲突先询问。

@@ -6,6 +6,12 @@ This file provides guidance to Codex (Codex.ai/code) when working with code in t
 
 Dan 的个人博客，Hugo + PaperMod 主题，部署到 GitHub Pages（`https://jst-well-dan.github.io/`）。用途：知识外化
 
+## 内容来源
+
+- 非金融类创作原稿的唯一事实来源是 Obsidian：`E:\OneDrive\Dan's NoteBook with Obsidian\Dan's Knowledge Base\70_创作\`。
+- `content/posts/` 是选择性发布产物，不要直接手改已发布正文后反向维护原稿；发布或更新文章使用 `.agents/skills/blog-publish/SKILL.md` 从 Obsidian 导出。
+- `Writing/2_宏观内参`、`Writing/1_蹊涯写作` 和金融 vault 不纳入本发布流程；`Draft/` 为历史遗留目录，不再作为默认源稿。
+
 ## 常用命令
 
 ```bash
@@ -26,12 +32,17 @@ content/posts/YYYY-MM-DD-<slug>/   每篇文章是独立的 Page Bundle
   index.md                        文章正文 + YAML front matter
   cover-*.png                     封面图，与 index.md 同目录（由 front matter 的 cover.image 引用）
   image-*.png                     正文图片，与 index.md 同目录（相对路径引用）
+.agents/skills/blog-publish/     从 Obsidian 原稿导出到博客
+.agents/skills/oss-tools/        OSS 图片上传工具（保留）
 ```
 
 > 目录名必须带 `YYYY-MM-DD-` 日期前缀，日期取 front matter 的 `date`，方便按时间排序。
-> 本地草稿放 `Draft/`，该目录已 gitignore，不要提交。
+> 非金融创作原稿放 Obsidian `70_创作/`；`Draft/` 已 gitignore，不再作为默认源稿。
+> `dans-cover`、`dans-illustrate` 已移到 Obsidian vault 的 `.pi/skills/`。
 
 ## 文章规范
+
+> 以下为博客发布产物 `content/posts/.../index.md` 的规范；Obsidian 创作原稿的 front matter 规范见 vault 的 `AGENTS.md`。
 
 **Front matter 必填字段：**
 ```yaml
