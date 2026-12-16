@@ -36,7 +36,7 @@ description: 从 Obsidian 创作原稿选择性发布 Markdown 文章到 Hugo �
 | `type` | 应为 `writing`；缺失或不是 `writing` 时提示确认 |
 | `created` | 必填，`YYYY-MM-DD`，不加引号 |
 | `description` | 必填，一句话摘要（建议 ≤60 字）；缺失时生成后请用户确认 |
-| `cover` | 可选字符串，如 `cover-xxx.png`；发布时必须有封面图 |
+| `cover` | 可选字符串，如 `attachments/cover-xxx.png`（也兼容只写文件名）；发布时必须有封面图 |
 
 **标题与校验：**
 
@@ -52,9 +52,9 @@ description: 从 Obsidian 创作原稿选择性发布 Markdown 文章到 Hugo �
 1. **删除私密块**：移除所有 `<!-- blog:private:start -->` 与 `<!-- blog:private:end -->` 之间的内容，只保留公开正文。
 2. **自动删除内部双链**：删除公开正文中所有 Obsidian 内部双链 `[[...]]`、`[[...|...]]` 的标记及文字。图片嵌入 `![[xxx.png]]` 属于图片引用，不按内部双链删除，下一步转为图片语法。
 3. **转换图片**：
-   - `![[file.png]]` / `![[file.png|300]]` → `![](file.png)`
-   - 保留普通 Markdown 图片的 `![alt](file.png)` 形式。
-   - 图片引用只使用相对文件名，不带路径前缀。
+   - `![[attachments/file.png]]` / `![[file.png]]` / `![[file.png|300]]` → 只取文件名，转成 Markdown 图片 `![](file.png)`；`|` 后若是文字说明可作 alt。
+   - 普通 Markdown 图片 `![alt](file.png)` 或 `![alt](attachments/file.png)` 同样只保留相对文件名。
+   - 图片引用只使用相对文件名，不带 `attachments/` 或任何路径前缀。
    - 若使用绝对路径（如 `C:\...\image.png`），只提取文件名，并在文章目录和 `<vault>/attachments/` 中查找同名文件；找不到则停止并报告缺失文件。
 4. **解析图片文件**：按文章目录优先、`<vault>/attachments/` 次之的顺序查找所有正文图片和封面文件；找不到时列出差异并请用户确认，不要猜测。
 5. **只收集公开正文实际引用的图片 + 封面**；私密块中的图片不复制到博客 Page Bundle。
@@ -71,7 +71,7 @@ description: 从 Obsidian 创作原稿选择性发布 Markdown 文章到 Hugo �
 - `description`：沿用 Obsidian 原稿；缺失时生成一句话摘要。
 - `categories`：根据内容判断，三选一（`AI与学习` / `金融与投资` / `工具与技术`），请用户确认。
 - `tags`：3–5 个关键词，中文或英文，请用户确认。
-- `cover`：Obsidian 字符串 `cover: xxx.png` 转为博客对象格式：
+- `cover`：Obsidian 字符串 `cover: attachments/xxx.png`（或 `cover: xxx.png`）转为博客对象格式，并把封面文件从文章目录或 `<vault>/attachments/` 复制到 Page Bundle：
   ```yaml
   cover:
     image: "xxx.png"
