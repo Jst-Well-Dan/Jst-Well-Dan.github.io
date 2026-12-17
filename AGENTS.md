@@ -9,7 +9,7 @@ Dan 的个人博客，Hugo + PaperMod 主题，部署到 GitHub Pages（`https:/
 ## 内容来源
 
 - 非金融类创作原稿的唯一事实来源是 Obsidian：`E:\OneDrive\Dan's NoteBook with Obsidian\Dan's Knowledge Base\70_创作\`。
-- `content/posts/` 是选择性发布产物，不要直接手改已发布正文后反向维护原稿；发布或更新文章使用 `.agents/skills/blog-publish/SKILL.md` 从 Obsidian 导出。
+- `content/posts/` 是选择性发布产物，不要直接手改已发布正文后反向维护原稿；发布或更新文章使用 `E:\OneDrive\Dan's NoteBook with Obsidian\Dan's Knowledge Base\.pi\skills\blog-publish\SKILL.md` 从 Obsidian 导出。
 - `Writing/2_宏观内参`、`Writing/1_蹊涯写作` 和金融 vault 不纳入本发布流程；`Draft/` 为历史遗留目录，不再作为默认源稿。
 
 ## 常用命令
@@ -32,7 +32,7 @@ content/posts/YYYY-MM-DD-<slug>/   每篇文章是独立的 Page Bundle
   index.md                        文章正文 + YAML front matter
   cover-*.png                     封面图，与 index.md 同目录（由 front matter 的 cover.image 引用）
   image-*.png                     正文图片，与 index.md 同目录（相对路径引用）
-.agents/skills/blog-publish/     从 Obsidian 原稿导出到博客
+Obsidian .pi/skills/blog-publish/  从 Obsidian 原稿导出到博客（不在本仓库）
 .agents/skills/oss-tools/        OSS 图片上传工具（保留）
 ```
 
